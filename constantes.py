@@ -14,6 +14,10 @@ RECONNECT_DELAY = 2000
 FACTOR_MICRAS_A_TUCSON = 10
 FACTOR_0_01MM_A_TUCSON = 1
 TUCSON_TERMINATOR      = -9999
+TUCSON_VALOR_FALTANTE  = 9999    # año sin dato
+TUCSON_VALOR_999       = 998     # así se escribe un ancho de 999, que choca con el
+                                 # terminador de los archivos en centésimas
+TUCSON_DIVISOR         = 1000.0  # mm ↔ milésimas; escala que DendroLen escribe
 TUCSON_VALUES_PER_LINE = 10
 TUCSON_SAMPLE_ID_WIDTH = 8
 MIN_RING_VALUE_MM      = 0.02

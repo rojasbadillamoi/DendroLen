@@ -54,9 +54,62 @@ def _escala_tucson(valores: list) -> float:
 def leer_rwl(ruta: str) -> pd.Series:
     """Lee un archivo Tucson (.rwl / .txt), de una o de varias series.
 
-    Tolera comentarios, líneas cortas, terminadores y valores decimales. Si el
-    archivo trae varias series —lo habitual en una cronología— devuelve el
-    promedio por año, que es justamente la serie de referencia buscada.
+    Las series se leen con el mismo lector que DPI (`lector_tucson`), así que
+    un archivo da en los dos programas las mismas series, año por año. Si el
+    archivo trae varias —lo habitual en una cronología— devuelve la
+    cronología, que es justamente la serie de referencia buscada.
+
+    Lo que el lector tuvo que corregir para leer bien el archivo —un ID usado
+    por dos cores, por ejemplo— queda en `attrs["avisos"]`.
+    """
+    from lector_tucson import leer_tucson_multi
+
+    avisos: list[str] = []
+    try:
+        marcos = {k: pd.Series(df["Ancho_mm"].to_numpy(float),
+                               index=df.index.astype(int))
+                  for k, df in leer_tucson_multi(ruta, avisos).items()}
+    except ValueError:
+        # DPI no lee los archivos con milímetros decimales que escriben
+        # algunos programas; DendroLen sí, con su lector anterior.
+        marcos = _leer_rwl_decimales(ruta)
+
+    if len(marcos) == 1:
+        serie = next(iter(marcos.values()))
+        serie.attrs["detalle"] = "1 serie"
+        serie.attrs["info_crono"] = None
+        serie.attrs["avisos"] = avisos
+        return serie
+
+    # Varias series: se construye la cronología igual que DPI al cargar un
+    # archivo de referencia con varias series —su `_procesar_tucson_como_crono`
+    # genera la auto-cronología con spline de Cook 32, residual y media
+    # biponderada—. No es la pestaña 🧭 Cronología de DPI, que además ofrece el
+    # camino ARSTAN con doble detrending, logaritmo previo y estabilización de
+    # varianza; esa es otra cosa y no es la que corresponde acá.
+    try:
+        from cronologia import construir_cronologia, describir
+        crono, info = construir_cronologia(marcos)
+        crono.attrs["detalle"] = describir(info)
+        crono.attrs["info_crono"] = info
+        crono.attrs["avisos"] = avisos
+        return crono
+    except Exception as e:
+        # Si algo falla, no se pierde el archivo: se promedian los anchos
+        serie = pd.concat(list(marcos.values()), axis=1).mean(axis=1, skipna=True)
+        serie = serie.sort_index()
+        serie.attrs["detalle"] = f"promedio simple de {len(marcos)} series ({e})"
+        serie.attrs["info_crono"] = None
+        serie.attrs["avisos"] = avisos
+        return serie
+
+
+def _leer_rwl_decimales(ruta: str) -> dict[str, pd.Series]:
+    """Lector anterior de DendroLen, para cuando el de DPI no encuentra nada.
+
+    Tolera valores con decimales, que algunos programas escriben ya en
+    milímetros, y reparte por espacios cuando los campos de 6 no calzan. La
+    escala se decide para todo el archivo con `_escala_tucson`.
     """
     from constantes import TUCSON_SAMPLE_ID_WIDTH, TUCSON_TERMINATOR
 
@@ -108,33 +161,7 @@ def leer_rwl(ruta: str) -> pd.Series:
             "valores en campos de 6.")
 
     divisor = _escala_tucson(crudos)
-    marcos = {k: pd.Series(d).sort_index() / divisor for k, d in series.items()}
-
-    if len(marcos) == 1:
-        serie = next(iter(marcos.values()))
-        serie.attrs["detalle"] = "1 serie"
-        serie.attrs["info_crono"] = None
-        return serie
-
-    # Varias series: se construye la cronología igual que DPI al cargar un
-    # archivo de referencia con varias series —su `_procesar_tucson_como_crono`
-    # genera la auto-cronología con spline de Cook 32, residual y media
-    # biponderada—. No es la pestaña 🧭 Cronología de DPI, que además ofrece el
-    # camino ARSTAN con doble detrending, logaritmo previo y estabilización de
-    # varianza; esa es otra cosa y no es la que corresponde acá.
-    try:
-        from cronologia import construir_cronologia, describir
-        crono, info = construir_cronologia(marcos)
-        crono.attrs["detalle"] = describir(info)
-        crono.attrs["info_crono"] = info
-        return crono
-    except Exception as e:
-        # Si algo falla, no se pierde el archivo: se promedian los anchos
-        serie = pd.concat(list(marcos.values()), axis=1).mean(axis=1, skipna=True)
-        serie = serie.sort_index()
-        serie.attrs["detalle"] = f"promedio simple de {len(marcos)} series ({e})"
-        serie.attrs["info_crono"] = None
-        return serie
+    return {k: pd.Series(d).sort_index() / divisor for k, d in series.items()}
 
 
 def _numerico(txt: str) -> bool:
@@ -595,6 +622,12 @@ class PanelMaestra(QWidget):
             self._nombre_maestra = nombre
             detalle = serie.attrs.get("detalle", "")
             extra = f"  ·  {detalle}" if detalle else ""
+            # Lo que el lector corrigió se dice: el resumen en la etiqueta y
+            # el detalle, serie por serie, al pasar el cursor.
+            avisos = serie.attrs.get("avisos") or []
+            if avisos:
+                extra += f"  ·  ⚠ {avisos[0].split(': ', 1)[-1]}"
+            self.lbl_maestra.setToolTip("\n".join(avisos))
             self.lbl_maestra.setText(
                 f"  🌲  {nombre}  ·  {len(serie)} anillos  "
                 f"({int(serie.index.min())}–{int(serie.index.max())}){extra}")

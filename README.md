@@ -155,6 +155,7 @@ DendroLen/
 ├── serial_worker.py            # Hilo QThread de lectura del puerto serie
 ├── serie_maestra.py            # Panel de co-datación con serie maestra
 ├── tucson_writer.py            # Escritura de archivos Tucson y sidecar JSON
+├── lector_tucson.py            # Lectura de archivos Tucson, la misma de DPI
 ├── cronologia.py               # Estandarización y construcción de cronologías
 └── modulo_unir.py              # Módulo integrado de unión de archivos .rwl
 ```
@@ -272,7 +273,7 @@ El panel de co-datación (parte inferior de la pantalla de medición) muestra:
 - Las mediciones se almacenan internamente en **milésimas de mm** (enteros), igual que el formato Tucson original
 - La correlación usa **diferencias logarítmicas** (método estándar COFECHA, Holmes 1983)
 - La normalización z-score se aplica automáticamente cuando hay solape ≥ 5 años
-- El lector Tucson acepta años en el rango −10.000 a 2.200 para series subfósiles
+- Los archivos Tucson se leen con el mismo lector que DPI (`lector_tucson.py`), así que un archivo da en los dos programas las mismas series. La precisión de cada serie sale de su marcador de fin (`999` centésimas, `-9999` milésimas) y un ID usado por dos cores se separa en dos series, la segunda con sufijo `_2`
 - La detección de puerto prioriza adaptadores USB-serial e incluye verificación por `hwid`
 
 ---

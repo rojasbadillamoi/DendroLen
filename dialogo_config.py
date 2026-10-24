@@ -99,39 +99,18 @@ def _leer_mediciones_rwl(ruta: str):
     """
     Lee las mediciones de un archivo .rwl existente.
     Devuelve (codigo, anio_inicio, mediciones_en_milesimas) o (None, None, []).
+
+    Si el archivo trae varias series, se lee solo la primera. Lee con el mismo
+    lector que DPI (`lector_tucson`), así que un segundo core con el mismo ID
+    ya no se pega a continuación del primero.
     """
-    from constantes import TUCSON_SAMPLE_ID_WIDTH, TUCSON_TERMINATOR
     try:
-        meds = []
-        cod, anio = None, None
-        with open(ruta, encoding="utf-8", errors="ignore") as f:
-            for linea in f:
-                linea = linea.rstrip()
-                if not linea or linea.startswith(";"):
-                    continue
-                if len(linea) < 12:
-                    continue
-                c = linea[:TUCSON_SAMPLE_ID_WIDTH].strip()
-                try:
-                    a = int(linea[TUCSON_SAMPLE_ID_WIDTH:TUCSON_SAMPLE_ID_WIDTH+4])
-                except ValueError:
-                    continue
-                if cod is None:
-                    cod, anio = c, a
-                elif c != cod:
-                    # El archivo trae varias series: solo se lee la primera
-                    continue
-                pos = TUCSON_SAMPLE_ID_WIDTH + 4
-                while pos + 6 <= len(linea):
-                    try:
-                        v = int(linea[pos:pos+6].strip())
-                        if v == TUCSON_TERMINATOR or v == -9999:
-                            break
-                        meds.append(v)
-                    except ValueError:
-                        break
-                    pos += 6
-        return cod, anio, meds
+        from lector_tucson import leer_tucson_milesimas
+        series = leer_tucson_milesimas(ruta)
+        if not series:
+            return None, None, []
+        cod, s = next(iter(series.items()))
+        return cod, int(s.index.min()), [int(v) for v in s.to_numpy()]
     except Exception:
         return None, None, []
 

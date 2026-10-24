@@ -83,61 +83,33 @@ def ordenar_series(series_dict: dict) -> dict:
             for k in sorted(series_dict, key=clave_codigo_dendro)}
 
 
-def leer_tucson_multi(ruta: str) -> dict:
+def leer_tucson_multi(ruta: str, avisos: list | None = None) -> dict:
     """
     Lee un archivo Tucson .rwl con UNA o MÚLTIPLES series.
-    Devuelve {serie_id: DataFrame(Anio, Valor)} donde Valor es entero (raw del archivo).
+    Devuelve {serie_id: DataFrame(Anio, Valor)} donde Valor es entero, en
+    milésimas de mm: la escala en que se escribe el archivo unido.
+
+    Lee con el mismo lector que DPI (`lector_tucson`). Un ID usado por dos
+    cores sale como dos series, la segunda con sufijo _2, y se avisa en
+    `avisos`.
     """
-    series_dict: dict[str, dict[int, int]] = {}
-
-    with open(ruta, encoding='utf-8', errors='ignore') as f:
-        for linea in f:
-            linea = linea.rstrip()
-            if not linea or linea.startswith(';'):
-                continue
-            if len(linea) < 12:
-                continue
-            sid = linea[:TUCSON_SAMPLE_ID_WIDTH].strip()
-            if not sid:
-                continue
-            try:
-                anio_inicio = int(linea[TUCSON_SAMPLE_ID_WIDTH:TUCSON_SAMPLE_ID_WIDTH + 4])
-            except ValueError:
-                continue
-
-            pos = TUCSON_SAMPLE_ID_WIDTH + 4
-            idx_anio = anio_inicio
-            while pos + 6 <= len(linea):
-                campo = linea[pos:pos + 6].strip()
-                if not campo:
-                    pos += 6
-                    idx_anio += 1
-                    continue
-                try:
-                    v = int(campo)
-                except ValueError:
-                    break
-                if v == TUCSON_TERMINATOR or v == -9999:
-                    break
-                series_dict.setdefault(sid, {})[idx_anio] = v
-                pos += 6
-                idx_anio += 1
-
-    result = {}
-    for sid, anios_dict in series_dict.items():
-        if anios_dict:
-            df = pd.DataFrame({
-                "Anio": list(anios_dict.keys()),
-                "Valor": list(anios_dict.values()),
-            }).sort_values("Anio").reset_index(drop=True)
-            result[sid] = df
-    return result
+    from lector_tucson import leer_tucson_milesimas
+    try:
+        series = leer_tucson_milesimas(ruta, avisos)
+    except ValueError:          # el archivo no trae ninguna serie
+        return {}
+    return {sid: pd.DataFrame({"Anio": s.index.to_numpy(int),
+                               "Valor": s.to_numpy(int)})
+            for sid, s in series.items()}
 
 
 def _escribir_tucson_serie(codigo: str, anio_inicio: int,
                            valores_int: list, buffer: list) -> None:
     """Agrega líneas Tucson de UNA serie al buffer (formato estándar DendroLen)."""
     codigo = codigo[:TUCSON_SAMPLE_ID_WIDTH]
+    # Un ancho de 999 se escribe 998, como en tucson_writer: 999 es el
+    # terminador de los archivos en centésimas.
+    valores_int = [998 if v == 999 else v for v in valores_int]
     n = len(valores_int)
     lineas_serie: list[str] = []
     idx = 0
@@ -240,12 +212,13 @@ class _InfoArchivo:
         self.ruta = ruta
         self.nombre = os.path.basename(ruta)
         self.series: dict[str, pd.DataFrame] = {}
+        self.avisos: list[str] = []
         self.error: str | None = None
         self.anio_min: int | None = None
         self.anio_max: int | None = None
 
         try:
-            self.series = leer_tucson_multi(ruta)
+            self.series = leer_tucson_multi(ruta, self.avisos)
             if self.series:
                 todos_anios = []
                 for df in self.series.values():
@@ -269,7 +242,10 @@ class _InfoArchivo:
         if n == 0:
             return f"⚠ {self.nombre}  —  sin series válidas"
         rango = f"{self.anio_min}–{self.anio_max}" if self.anio_min is not None else "?"
-        return f"✓ {self.nombre}  —  {n} serie{'s' if n != 1 else ''}, años {rango}"
+        txt = f"✓ {self.nombre}  —  {n} serie{'s' if n != 1 else ''}, años {rango}"
+        if self.avisos:
+            txt += f"  ·  ⚠ {self.avisos[0].split(': ', 1)[-1]}"
+        return txt
 
 
 # =============================================================================
@@ -563,10 +539,10 @@ class DialogoUnirRwl(QDialog):
         item = QListWidgetItem(info.resumen())
         if info.error or not info.series:
             item.setForeground(QBrush(QColor(t['RED'])))
-        elif info.anio_min is None:
+        elif info.anio_min is None or info.avisos:
             item.setForeground(QBrush(QColor(t['ORANGE'])))
         item.setData(Qt.ItemDataRole.UserRole, info.ruta)
-        item.setToolTip(info.ruta)
+        item.setToolTip("\n".join([info.ruta] + info.avisos))
         self.lista_archivos.addItem(item)
 
     def _quitar_seleccionados(self):

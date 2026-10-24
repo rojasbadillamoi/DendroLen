@@ -1,5 +1,60 @@
 # DendroLen — Registro de cambios
 
+## 2.1.1 — sin publicar
+
+Corrige la lectura de archivos Tucson. DendroLen tenía tres lectores propios
+—el de la serie maestra, el de unir archivos y el de retomar una medición— y
+ninguno leía como DPI. Ahora los tres usan una copia del lector de DPI 2.5.0,
+en `lector_tucson.py`, y un mismo archivo da en los dos programas las mismas
+series, valor por valor.
+
+### Corregido
+
+**Cuatro defectos de archivos reales se leían mal y sin avisar.** Son los
+mismos que corrige DPI 2.5.0:
+
+- **El ID pegado al año.** `AM21FAH1818` se leía como una serie `AM21FAH1` en
+  el año 818, y la serie real perdía sus dos primeros años.
+- **Dos registros en una misma línea**, por un salto de línea que falta. El
+  segundo se descartaba: en `CLL.TXT` desaparecían los años 1960–1969 de
+  `CLL500A`.
+- **Un espacio de más que corre los campos.** Al unir archivos la serie se
+  cortaba ahí: en `RFO.txt`, `RFO104` perdía 1842–1849, su 1841 quedaba en 7
+  en vez de 70, y así se escribía en el archivo unido.
+- **Un mismo ID usado por dos cores.** El segundo sobrescribía al primero año
+  por año. Ahora cada core queda como serie propia, con sufijo `_2`, y se
+  avisa: en la etiqueta de la serie maestra y en la lista de unir archivos.
+
+**Los valores se leen como en DPI.** Tres diferencias hacían que los dos
+programas leyeran distinto incluso archivos bien formados, entre ellos cinco
+de las seis cronologías de validación del artículo de DPI y DendroLen:
+
+- Un ancho de cero es un anillo ausente y entra en la serie. La serie maestra
+  lo descartaba como si fuera un año sin dato.
+- 998 es como se escribe un ancho de 999, que choca con el terminador de los
+  archivos en centésimas; DendroLen mismo lo escribe así. Ahora se lee como
+  999: al retomar una medición, un anillo de 0,999 mm volvía como 0,998.
+- La precisión de cada serie sale de su marcador de fin: `999` son
+  centésimas, `-9999` milésimas. Unir archivos y retomar una medición tomaban
+  un archivo en centésimas como si fuera de milésimas, con el 999 final como
+  un anillo más; la serie maestra también agregaba ese anillo.
+
+Medido sobre las seis cronologías, cada programa con su propio lector: la
+cronología de DendroLen 2.1.0 se apartaba de la de DPI en 220 de las 270
+combinaciones de tipo, método y agregación, hasta 0,40 en CMZ6. Con 2.1.1
+las 270 dan diferencia exactamente cero.
+
+**Un código con letras no ASCII en un archivo latin-1** (`ÑIR001A`) perdía
+la letra y corría las columnas: el año y los valores salían mal. El archivo
+se lee ahora como UTF-8, que es como escriben DendroLen y DPI, y si no lo es,
+como latin-1.
+
+Unir archivos escribe un ancho de 999 como 998, igual que al guardar una
+medición.
+
+Los archivos con milímetros decimales, que algunos programas escriben y DPI
+no lee, la serie maestra los sigue leyendo con el lector anterior.
+
 ## 2.1.0 — 10 de octubre de 2026
 
 Primera actualización desde la publicación inicial. Agrega construcción de
