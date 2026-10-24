@@ -14,14 +14,9 @@ los valores como DPI: la precisión de cada serie sale de su marcador de fin,
 el 998 es el 999 codificado y un ancho de cero es un anillo ausente, no un
 año sin dato.
 
-El código se aparta de la copia en un solo punto, `_lineas_tucson`: el archivo
-se decodifica como UTF-8 y solo si no lo es, como latin-1, y además se saltan
-las líneas que empiezan con `;`, como hacían los lectores anteriores de
-DendroLen.
-DPI 2.5.0 lee siempre en latin-1 y por eso pierde, sin avisar, una serie cuyo
-código lleva una letra no ASCII (`ÑIR001A`) en un archivo que él mismo o
-DendroLen escribieron en UTF-8. Con un archivo ASCII, que es lo habitual, las
-dos lecturas son idénticas.
+El código se aparta de la copia en un solo punto: `_lineas_tucson` salta
+también las líneas que empiezan con `;`, como hacían los lectores anteriores
+de DendroLen.
 """
 
 import os
@@ -168,19 +163,23 @@ def _ids_que_encabezan(lineas) -> dict:
 def _lineas_tucson(ruta: str):
     """Líneas útiles de un archivo Tucson, sin saltos ni comentarios.
 
-    UTF-8 primero, que es como escriben DendroLen y DPI, y latin-1 si el
-    archivo no es UTF-8 válido. Leer siempre en latin-1, como DPI 2.5.0,
-    convierte una `Ñ` del código en dos caracteres y corre una columna todo
-    lo que sigue: el año sale mal y la serie se pierde.
+    Se lee como UTF-8, que es como escribe DPI, y solo si el archivo no lo es
+    se cae a latin-1. Leerlo siempre en latin-1 rompía el ancho fijo: una Ñ
+    en UTF-8 son dos bytes, el ID `ÑIR001A` pasaba a ocupar nueve caracteres
+    y la serie entera desaparecía sin aviso.
     """
-    for codificacion in ("utf-8-sig", "latin-1"):
-        try:
-            with open(ruta, "r", encoding=codificacion) as f:
-                return [ln.rstrip("\r\n") for ln in f
-                        if ln.strip() and not ln.startswith(("#", ";"))]
-        except UnicodeDecodeError:
-            continue
-    return []
+    try:
+        # utf-8-sig descarta además la marca BOM que dejan algunos editores
+        # de Windows, que también correría las columnas de la primera línea.
+        with open(ruta, "r", encoding="utf-8-sig") as f:
+            texto = f.read()
+    except UnicodeDecodeError:
+        with open(ruta, "r", encoding="latin-1") as f:
+            texto = f.read()
+    # `;` es comentario en los lectores anteriores de DendroLen; DPI solo
+    # reconoce `#`.
+    return [ln.rstrip("\r") for ln in texto.split("\n")
+            if ln.strip() and not ln.startswith(("#", ";"))]
 
 
 def detectar_precision_tucson(ruta: str) -> dict:
