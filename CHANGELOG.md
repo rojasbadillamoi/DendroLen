@@ -22,7 +22,8 @@ mismos que corrige DPI 2.5.0:
   cortaba ahí: en `RFO.txt`, `RFO104` perdía 1842–1849, su 1841 quedaba en 7
   en vez de 70, y así se escribía en el archivo unido.
 - **Un mismo ID usado por dos cores.** El segundo sobrescribía al primero año
-  por año. Ahora cada core queda como serie propia, con sufijo `_2`, y se
+  por año. Ahora cada core queda como serie propia, renombrada para que quepa
+  en el ID Tucson (`ELA14b_2`, o `CLL402A2` cuando no cabe el `_`), y se
   avisa: en la etiqueta de la serie maestra y en la lista de unir archivos.
 
 **Los valores se leen como en DPI.** Tres diferencias hacían que los dos
@@ -48,6 +49,18 @@ las 270 dan diferencia exactamente cero.
 la letra y corría las columnas: el año y los valores salían mal. El archivo
 se lee ahora como UTF-8, que es como escriben DendroLen y DPI, y si no lo es,
 como latin-1.
+
+**Unir archivos se colgaba al renombrar un ID de 8 caracteres.** Con la
+estrategia «renombrar», el nombre libre se buscaba agregando `_2` y
+recortando a 8: con un ID de 8 volvía siempre al mismo ID y el bucle no
+terminaba, y con uno de 7 repetido en tres archivos tampoco, porque
+`CLL402A_2` y `CLL402A_3` se recortan los dos a `CLL402A_`. Ahora un solo
+criterio, el mismo de DPI, da nombres que caben en el ID y no chocan con
+ningún otro: `ELA14b_2` cuando hay lugar, `CLL402A2` cuando el `_` no cabe y
+`ELA020B2` para un ID de 8. Lo usan el lector, «renombrar» y el escritor, que
+si recibe un nombre largo ya no puede dejar dos series con el mismo ID: lo
+renombra y lo dice en el mensaje final. Unir `CLL.TXT` con `ELA.txt` y volver
+a leer el resultado da las mismas series con los mismos nombres.
 
 Unir archivos escribe un ancho de 999 como 998, igual que al guardar una
 medición.

@@ -273,7 +273,7 @@ El panel de co-datación (parte inferior de la pantalla de medición) muestra:
 - Las mediciones se almacenan internamente en **milésimas de mm** (enteros), igual que el formato Tucson original
 - La correlación usa **diferencias logarítmicas** (método estándar COFECHA, Holmes 1983)
 - La normalización z-score se aplica automáticamente cuando hay solape ≥ 5 años
-- Los archivos Tucson se leen con el mismo lector que DPI (`lector_tucson.py`), así que un archivo da en los dos programas las mismas series. La precisión de cada serie sale de su marcador de fin (`999` centésimas, `-9999` milésimas) y un ID usado por dos cores se separa en dos series, la segunda con sufijo `_2`
+- Los archivos Tucson se leen con el mismo lector que DPI (`lector_tucson.py`), así que un archivo da en los dos programas las mismas series. La precisión de cada serie sale de su marcador de fin (`999` centésimas, `-9999` milésimas) y un ID usado por dos cores se separa en dos series, la segunda renombrada para que quepa en los 8 caracteres del ID (`ELA14b_2`, o `CLL402A2` cuando no cabe el `_`)
 - La detección de puerto prioriza adaptadores USB-serial e incluye verificación por `hwid`
 
 ---

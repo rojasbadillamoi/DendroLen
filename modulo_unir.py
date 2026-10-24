@@ -31,6 +31,7 @@ from constantes import (
     cargar_ruta, guardar_ruta, RUTA_UNIR,
 )
 from tema_manager import tema as _tema_mgr
+from lector_tucson import leer_tucson_milesimas, nombre_repetido
 
 
 # =============================================================================
@@ -90,10 +91,9 @@ def leer_tucson_multi(ruta: str, avisos: list | None = None) -> dict:
     milésimas de mm: la escala en que se escribe el archivo unido.
 
     Lee con el mismo lector que DPI (`lector_tucson`). Un ID usado por dos
-    cores sale como dos series, la segunda con sufijo _2, y se avisa en
-    `avisos`.
+    cores sale como dos series, la segunda renombrada con `nombre_repetido`
+    (…_2, o CLL402A2 si el _ no cabe), y se avisa en `avisos`.
     """
-    from lector_tucson import leer_tucson_milesimas
     try:
         series = leer_tucson_milesimas(ruta, avisos)
     except ValueError:          # el archivo no trae ninguna serie
@@ -150,13 +150,31 @@ def _escribir_tucson_serie(codigo: str, anio_inicio: int,
     buffer.extend(lineas_serie)
 
 
-def escribir_tucson_merge(series_dict: dict, ruta: str) -> None:
-    """Escribe un archivo Tucson .rwl con todas las series."""
+def escribir_tucson_merge(series_dict: dict, ruta: str) -> dict:
+    """Escribe un archivo Tucson .rwl con todas las series.
+
+    Un nombre de más de 8 caracteres se recorta, y si el recorte choca con
+    otro código se renombra con `nombre_repetido`: antes dos series podían
+    quedar en el archivo con el mismo ID. Devuelve {nombre: código escrito}
+    de los que cambiaron, para que quien llama los muestre.
+    """
     if not ruta.lower().endswith((".rwl", ".txt")):
         ruta += ".rwl"
 
+    # Los nombres que caben se escriben tal cual y no se pueden tomar.
+    propios = {s for s in series_dict if len(str(s)) <= TUCSON_SAMPLE_ID_WIDTH}
+    usados = set(propios)
+    cambiados: dict[str, str] = {}
+
     buffer: list[str] = []
     for sid, df in series_dict.items():
+        codigo = str(sid)
+        if codigo not in propios:
+            codigo = codigo[:TUCSON_SAMPLE_ID_WIDTH]
+            if codigo in usados:
+                codigo = nombre_repetido(codigo, 2, usados)
+            usados.add(codigo)
+            cambiados[sid] = codigo
         if "Anio" in df.columns:
             df_local = df.set_index("Anio")
         else:
@@ -164,11 +182,12 @@ def escribir_tucson_merge(series_dict: dict, ruta: str) -> None:
         df_local = df_local.sort_index()
         anio_inicio = int(df_local.index.min())
         valores = [int(round(v)) for v in df_local["Valor"].tolist()]
-        _escribir_tucson_serie(sid, anio_inicio, valores, buffer)
+        _escribir_tucson_serie(codigo, anio_inicio, valores, buffer)
 
     with open(ruta, "w", encoding="utf-8", newline="\r\n") as f:
         for ln in buffer:
             f.write(ln.rstrip() + "\n")
+    return cambiados
 
 
 def escribir_excel_merge(series_dict: dict, ruta: str) -> None:
@@ -428,6 +447,9 @@ class DialogoUnirRwl(QDialog):
 
         self.rb_renombrar = QRadioButton(
             "Renombrar agregando sufijo (_2, _3, ...) — recomendado")
+        self.rb_renombrar.setToolTip(
+            "El nombre nuevo cabe siempre en los 8 caracteres del ID Tucson: "
+            "si el _ no cabe, el número va pegado (CLL402A → CLL402A2).")
         self.rb_renombrar.setChecked(True)
         self.grupo_radio_dup.addButton(self.rb_renombrar)
         v_dup.addWidget(self.rb_renombrar)
@@ -698,9 +720,10 @@ class DialogoUnirRwl(QDialog):
         try:
             series_finales = self._combinar_series(validos)
             archivos_escritos = []
+            cambiados: dict[str, str] = {}
             for ruta, tipo in rutas_escribir:
                 if tipo == "tucson":
-                    escribir_tucson_merge(series_finales, ruta)
+                    cambiados = escribir_tucson_merge(series_finales, ruta)
                 else:
                     escribir_excel_merge(series_finales, ruta)
                 archivos_escritos.append(ruta)
@@ -714,6 +737,13 @@ class DialogoUnirRwl(QDialog):
                 lista_html = "<br>".join(f"<i>{r}</i>" for r in archivos_escritos)
                 msg = (f"✓ Se unieron <b>{n}</b> series en <b>{len(archivos_escritos)} archivos</b>:"
                        f"<br>{lista_html}")
+            if cambiados:
+                lista = ", ".join(f"{a} → {b}"
+                                  for a, b in list(cambiados.items())[:10])
+                mas = len(cambiados) - 10
+                msg += (f"<br><br>⚠ {len(cambiados)} códigos no cabían en los "
+                        f"8 caracteres del ID Tucson y se escribieron como: "
+                        f"{lista}" + (f" y {mas} más" if mas > 0 else ""))
             QMessageBox.information(self, "Archivos unidos", msg)
             self.accept()
 
@@ -731,6 +761,8 @@ class DialogoUnirRwl(QDialog):
             estrategia = "combinar"
 
         resultado: dict[str, pd.DataFrame] = {}
+        # Un renombre no puede tomar el ID de una serie de otro archivo.
+        todos = {sid for info in archivos for sid in info.series}
         for info in archivos:
             for sid, df in info.series.items():
                 if sid not in resultado:
@@ -739,10 +771,10 @@ class DialogoUnirRwl(QDialog):
                 if estrategia == "primero":
                     continue
                 elif estrategia == "renombrar":
-                    n = 2
-                    while f"{sid}_{n}"[:TUCSON_SAMPLE_ID_WIDTH] in resultado:
-                        n += 1
-                    nuevo_sid = f"{sid}_{n}"[:TUCSON_SAMPLE_ID_WIDTH]
+                    # Antes: while f"{sid}_{n}"[:8] in resultado, que con un
+                    # ID de 8 caracteres recortaba siempre al mismo ID y no
+                    # terminaba nunca.
+                    nuevo_sid = nombre_repetido(sid, 2, todos | set(resultado))
                     resultado[nuevo_sid] = df.copy()
                 else:  # combinar
                     df_existente = resultado[sid]
