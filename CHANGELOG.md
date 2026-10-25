@@ -1,6 +1,6 @@
 # DendroLen — Registro de cambios
 
-## 2.1.1 — sin publicar
+## 2.1.1 — 24 de octubre de 2026
 
 Corrige la lectura de archivos Tucson. DendroLen tenía tres lectores propios
 —el de la serie maestra, el de unir archivos y el de retomar una medición— y

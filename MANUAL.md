@@ -48,6 +48,26 @@ las dependencias solo:
 sudo apt install ./dendrolen_*.deb
 ```
 
+### Actualizar a una versión nueva en Linux
+
+Si ya tienes DendroLen instalado, el Centro de Aplicaciones de Ubuntu reconoce
+el programa por su nombre y dice **«Instalado»** en vez de ofrecerte la versión
+nueva. El paquete sí la trae; es el Centro el que no compara versiones. Hay dos
+formas de actualizar:
+
+- **Desde la terminal**, en la carpeta donde descargaste el archivo. `apt` ve
+  que es más nuevo y reemplaza el anterior:
+
+  ```bash
+  sudo apt install ./dendrolen_2.1.1_all.deb
+  ```
+
+- **Sin terminal**: desinstala DendroLen desde el Centro de Aplicaciones y
+  vuelve a instalar el `.deb` nuevo con doble clic.
+
+Desinstalar no toca tu carpeta personal: tus mediciones y tu configuración se
+quedan donde están.
+
 ### El permiso del puerto serie, en cualquier Linux
 
 Esto hay que hacerlo **sin importar cómo instalaste**, y es lo que más
@@ -272,7 +292,7 @@ de ARSTAN, usa la pestaña Cronología de DPI o ARSTAN mismo.
 
 ---
 
-*Manual de **DendroLen 2.1.0**. Las capturas se tomaron en 2.0: la disposición
+*Manual de **DendroLen 2.1.1**. Las capturas se tomaron en 2.0: la disposición
 de las pantallas no cambió.
 Software libre bajo GPL v3 · <https://rojasbadillamoi.github.io/DendroLen/>
 Dudas y errores: moisese.rojasbadilla@gmail.com*

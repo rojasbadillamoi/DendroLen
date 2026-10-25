@@ -1,7 +1,7 @@
 # constantes.py — DendroLen v2.1
 
 APP_NAME    = "DendroLen"
-APP_VERSION = "2.1.0"
+APP_VERSION = "2.1.1"
 APP_AUTHOR  = "Moisés E. Rojas Badilla"
 APP_EMAIL   = "moisese.rojasbadilla@gmail.com"
 

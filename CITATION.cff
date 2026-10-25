@@ -16,8 +16,8 @@ authors:
   - family-names: "Rojas Badilla"
     given-names: "Moisés E."
     orcid: "https://orcid.org/0000-0002-1101-2280"
-version: "2.1.0"
-date-released: "2026-10-10"
+version: "2.1.1"
+date-released: "2026-10-24"
 # DOI de concepto: apunta siempre a la versión más reciente. El DOI de la
 # 2.0.0 era 10.5281/zenodo.20616207, que es el de esa versión y no el general.
 doi: 10.5281/zenodo.20616206

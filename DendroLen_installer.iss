@@ -14,7 +14,7 @@
 ; ═══════════════════════════════════════════════════════════════════════════════
 
 #define MyAppName "DendroLen"
-#define MyAppVersion "2.1.0"
+#define MyAppVersion "2.1.1"
 #define MyAppPublisher "MoiCedrus — Moisés E. Rojas Badilla"
 #define MyAppURL "https://github.com/MoiCedrus/DendroLen"
 #define MyAppExeName "DendroLen.exe"
