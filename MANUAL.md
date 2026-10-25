@@ -287,7 +287,7 @@ de ARSTAN, usa la pestaña Cronología de DPI o ARSTAN mismo.
 
 ## Cómo citar
 
-> Rojas Badilla, M. E. (2026). *DendroLen* [Software]. Zenodo.
+> Rojas-Badilla, M. E. (2026). *DendroLen* [Software]. Zenodo.
 > https://doi.org/10.5281/zenodo.20616206
 
 ---

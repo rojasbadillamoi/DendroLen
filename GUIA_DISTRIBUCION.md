@@ -162,7 +162,7 @@ Guardar como `inno_setup.iss` y compilar con Inno Setup:
 [Setup]
 AppName=DendroLen
 AppVersion=2.0.0
-AppPublisher=MoiCedrus - Moisés E. Rojas Badilla
+AppPublisher=MoiCedrus - Moisés E. Rojas-Badilla
 DefaultDirName={autopf}\DendroLen
 DefaultGroupName=MoiCedrus
 OutputBaseFilename=DendroLen_v2.0_Setup

@@ -4,7 +4,7 @@
 ===========================================================
 
 Programa / Program: DendroLen — Medición de anillos de árboles
-Copyright (C) 2026 Moisés E. Rojas Badilla
+Copyright (C) 2026 Moisés E. Rojas-Badilla
 
 Licencia / License: GNU General Public License v3.0 (GPLv3)
 This program is free software: you can redistribute it and/or modify

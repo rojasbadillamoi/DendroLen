@@ -2,7 +2,7 @@
 
 APP_NAME    = "DendroLen"
 APP_VERSION = "2.1.1"
-APP_AUTHOR  = "Moisés E. Rojas Badilla"
+APP_AUTHOR  = "Moisés E. Rojas-Badilla"
 APP_EMAIL   = "moisese.rojasbadilla@gmail.com"
 
 DEFAULT_BAUD    = 9600

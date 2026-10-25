@@ -13,7 +13,7 @@ abstract: >
   integrada para unir múltiples archivos .rwl. Multiplataforma (Linux,
   macOS, Windows). Forma parte de la suite MoiCedrus.
 authors:
-  - family-names: "Rojas Badilla"
+  - family-names: "Rojas-Badilla"
     given-names: "Moisés E."
     orcid: "https://orcid.org/0000-0002-1101-2280"
 version: "2.1.1"

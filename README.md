@@ -2,7 +2,7 @@
 
 **Aplicación de escritorio para medición de anillos de árboles en tiempo real con carro de medición USB-serial.**
 
-Desarrollada por **Moisés E. Rojas Badilla** como parte de la suite **MoiCedrus**.
+Desarrollada por **Moisés E. Rojas-Badilla** como parte de la suite **MoiCedrus**.
 
 > 📖 **¿Vienes a usarlo, no a leer la ficha técnica?** Parte por el
 > **[Manual](MANUAL.md)**: el paso a paso con capturas, del carro al archivo
@@ -282,7 +282,7 @@ El panel de co-datación (parte inferior de la pantalla de medición) muestra:
 
 Si usas DendroLen en una publicación científica, por favor cítalo así:
 
-> Rojas Badilla, M. E. (2026). *DendroLen* [Software]. Zenodo. https://doi.org/10.5281/zenodo.20616206
+> Rojas-Badilla, M. E. (2026). *DendroLen* [Software]. Zenodo. https://doi.org/10.5281/zenodo.20616206
 
 Ese DOI es el **de concepto**: apunta siempre a la versión más reciente, así que no hay que cambiarlo al publicar una versión nueva. Si necesitas citar una versión exacta, usa el DOI de esa versión, que Zenodo muestra en la página del registro.
 
@@ -308,6 +308,6 @@ DendroLen se distribuye bajo licencia **[GNU General Public License v3.0](LICENS
 
 ## Autor
 
-**Moisés E. Rojas Badilla**  
+**Moisés E. Rojas-Badilla**  
 📧 moisese.rojasbadilla@gmail.com  
 🔬 ORCID: [0000-0002-1101-2280](https://orcid.org/0000-0002-1101-2280)

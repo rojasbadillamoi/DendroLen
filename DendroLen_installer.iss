@@ -15,7 +15,7 @@
 
 #define MyAppName "DendroLen"
 #define MyAppVersion "2.1.1"
-#define MyAppPublisher "MoiCedrus — Moisés E. Rojas Badilla"
+#define MyAppPublisher "MoiCedrus — Moisés E. Rojas-Badilla"
 #define MyAppURL "https://github.com/MoiCedrus/DendroLen"
 #define MyAppExeName "DendroLen.exe"
 #define MyAppDescription "Medición de anillos de árboles con carro de medición serial"
@@ -31,7 +31,7 @@ AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
 AppContact=moisese.rojasbadilla@gmail.com
-AppCopyright=© 2026 Moisés E. Rojas Badilla
+AppCopyright=© 2026 Moisés E. Rojas-Badilla
 
 ; ── Licencia (muestra el texto de GPL antes de instalar)
 LicenseFile=LICENSE.txt

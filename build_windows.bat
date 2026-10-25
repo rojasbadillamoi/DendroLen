@@ -5,7 +5,7 @@ REM =========================================================
 
 echo.
 echo --- DendroLen Build para Windows (Modo Carpeta) ---
-echo --- MoiCedrus - Moises E. Rojas Badilla ---
+echo --- MoiCedrus - Moises E. Rojas-Badilla ---
 echo.
 
 REM -- 1. Verificar Python --
