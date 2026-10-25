@@ -104,48 +104,55 @@ def leer_tucson_multi(ruta: str, avisos: list | None = None) -> dict:
 
 
 def _escribir_tucson_serie(codigo: str, anio_inicio: int,
-                           valores_int: list, buffer: list) -> None:
-    """Agrega líneas Tucson de UNA serie al buffer (formato estándar DendroLen)."""
+                           valores_int: list, buffer: list,
+                           anios: list | None = None) -> None:
+    """Agrega líneas Tucson de UNA serie al buffer (formato estándar DendroLen).
+
+    `anios` da el año de cada valor. Si la serie tiene huecos, cada tramo
+    empieza su propia línea en el año en que sigue, que es como el lector
+    reconoce un hueco. Antes los valores se escribían seguidos desde
+    `anio_inicio` y todo lo que venía después de un hueco quedaba corrido de
+    año. Un valor que no cabe en las 6 columnas del campo no se escribe: se
+    avisa con un error en vez de dejar el archivo ilegible.
+    """
     codigo = codigo[:TUCSON_SAMPLE_ID_WIDTH]
+    if anios is None:
+        anios = range(anio_inicio, anio_inicio + len(valores_int))
+    anios = [int(a) for a in anios]
     # Un ancho de 999 se escribe 998, como en tucson_writer: 999 es el
     # terminador de los archivos en centésimas.
-    valores_int = [998 if v == 999 else v for v in valores_int]
-    n = len(valores_int)
+    valores_int = [998 if v == 999 else int(v) for v in valores_int]
+    for v in valores_int:
+        if not -99999 <= v <= 999999:
+            raise ValueError(
+                f"La serie {codigo} tiene un valor ({v}) que no cabe en las "
+                f"6 columnas de un campo Tucson.")
+
+    # Una línea nueva en cada década, y también donde la serie sigue tras un
+    # hueco. Sin huecos queda igual que antes: primera línea parcial hasta la
+    # década y luego líneas de 10.
     lineas_serie: list[str] = []
-    idx = 0
-
-    # Primera fila parcial si el año no es múltiplo de 10
-    resto = anio_inicio % 10
-    primeros = (10 - resto) if resto != 0 else 10
-    if primeros < 10:
-        cantidad = min(primeros, n - idx)
-        if cantidad > 0:
-            fila = f"{codigo:<{TUCSON_SAMPLE_ID_WIDTH}}{anio_inicio + idx:4d}"
-            for v in valores_int[idx: idx + cantidad]:
-                fila += f"{v:6d}"
-            lineas_serie.append(fila)
-            idx += cantidad
-
-    # Filas completas de 10 valores
-    while idx < n:
-        cantidad = min(TUCSON_VALUES_PER_LINE, n - idx)
-        fila = f"{codigo:<{TUCSON_SAMPLE_ID_WIDTH}}{anio_inicio + idx:4d}"
-        for v in valores_int[idx: idx + cantidad]:
-            fila += f"{v:6d}"
+    fila, previo, en_fila = "", None, 0
+    for anio, v in zip(anios, valores_int):
+        if previo is None or anio != previo + 1 or anio % 10 == 0 \
+                or en_fila == TUCSON_VALUES_PER_LINE:
+            if fila:
+                lineas_serie.append(fila)
+            fila, en_fila = f"{codigo:<{TUCSON_SAMPLE_ID_WIDTH}}{anio:4d}", 0
+        fila += f"{v:6d}"
+        en_fila += 1
+        previo = anio
+    if fila:
         lineas_serie.append(fila)
-        idx += cantidad
 
     # Marcador fin de serie
-    if n == 0:
+    if not valores_int:
         lineas_serie = [f"{codigo:<{TUCSON_SAMPLE_ID_WIDTH}}{anio_inicio:4d}{TUCSON_TERMINATOR:6d}"]
+    elif en_fila >= TUCSON_VALUES_PER_LINE:
+        lineas_serie.append(
+            f"{codigo:<{TUCSON_SAMPLE_ID_WIDTH}}{previo + 1:4d}{TUCSON_TERMINATOR:6d}")
     else:
-        ultima = lineas_serie[-1]
-        n_vals_ultima = (len(ultima) - 12) // 6
-        if n_vals_ultima >= TUCSON_VALUES_PER_LINE:
-            lineas_serie.append(
-                f"{codigo:<{TUCSON_SAMPLE_ID_WIDTH}}{anio_inicio + idx:4d}{TUCSON_TERMINATOR:6d}")
-        else:
-            lineas_serie[-1] += f"{TUCSON_TERMINATOR:6d}"
+        lineas_serie[-1] += f"{TUCSON_TERMINATOR:6d}"
 
     buffer.extend(lineas_serie)
 
@@ -179,10 +186,15 @@ def escribir_tucson_merge(series_dict: dict, ruta: str) -> dict:
             df_local = df.set_index("Anio")
         else:
             df_local = df
+        # Un año sin dato es un hueco, no un anillo de ancho cero.
         df_local = df_local.sort_index()
+        df_local = df_local[pd.notna(df_local["Valor"])]
+        if df_local.empty:
+            continue
         anio_inicio = int(df_local.index.min())
         valores = [int(round(v)) for v in df_local["Valor"].tolist()]
-        _escribir_tucson_serie(codigo, anio_inicio, valores, buffer)
+        _escribir_tucson_serie(codigo, anio_inicio, valores, buffer,
+                               anios=list(df_local.index))
 
     with open(ruta, "w", encoding="utf-8", newline="\r\n") as f:
         for ln in buffer:

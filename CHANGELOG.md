@@ -62,6 +62,14 @@ si recibe un nombre largo ya no puede dejar dos series con el mismo ID: lo
 renombra y lo dice en el mensaje final. Unir `CLL.TXT` con `ELA.txt` y volver
 a leer el resultado da las mismas series con los mismos nombres.
 
+**Unir archivos corría de año las series con huecos.** El escritor ponía los
+valores seguidos desde el primer año, así que todo lo que venía después de un
+hueco quedaba corrido: en `ELA/ELA.txt`, `ELA181`, `ELA231`, `ELA291` y
+`ELA321`. Ahora cada tramo empieza su línea en el año en que sigue, que es como
+el lector reconoce un hueco. Y un valor que no cabe en las 6 columnas del campo
+ya no deja el archivo ilegible: la unión se detiene con un error que nombra la
+serie. Sin huecos, el archivo sale idéntico byte a byte al de antes.
+
 Unir archivos escribe un ancho de 999 como 998, igual que al guardar una
 medición.
 

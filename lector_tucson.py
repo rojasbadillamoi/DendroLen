@@ -196,9 +196,10 @@ def nombre_repetido(sid: str, n: int, ocupados) -> str:
         ELA020BX  -> ELA020B2    ID de 8: el número reemplaza la última letra
         ELA02001  -> ELA020_2    termina en dígito: pegado sería otro árbol
 
-    `agrupar_por_arbol` de DPI reconoce las tres primeras como el mismo
-    árbol. La última pierde dígitos del número de árbol, que en 8 columnas no
-    tiene arreglo; quien llama avisa con el nombre nuevo.
+    `agrupar_por_arbol` reconoce las tres primeras por el nombre. La última
+    pierde dígitos del número de árbol, así que la reconoce por el ID del
+    archivo (`df.attrs["id_archivo"]`) o, en un archivo ya unido, porque es
+    el único ID de 8 de la lista que empieza igual.
 
     Si el candidato está ocupado se prueba el número siguiente. Termina
     siempre: los números de un mismo largo dan candidatos distintos entre sí,
@@ -262,10 +263,11 @@ def leer_tucson_multi(ruta: str, avisos: list | None = None) -> dict[str, pd.Dat
     Un mismo ID usado por DOS CORES DISTINTOS —bloques de años que se solapan—
     se separa en series propias, renombradas con `nombre_repetido`
     (`ELA14b_2`, `CLL402A2`), que caben en el ID Tucson y que
-    `agrupar_por_arbol` de DPI reconoce como el mismo árbol. El ID tal como
-    está en el archivo queda en `df.attrs["id_archivo"]`. Antes el segundo
-    bloque sobrescribía al primero año por año y no quedaba rastro: en ELA.txt
-    eso fundía dos cores de `ELA531A` en una sola serie de 650 años y hacía
+    `agrupar_por_arbol` reconoce como el mismo árbol. El ID tal como está en
+    el archivo queda en `df.attrs["id_archivo"]`, y el divisor con que se
+    leyó, en `df.attrs["divisor"]`. Antes el segundo bloque
+    sobrescribía al primero año por año y no quedaba rastro: en ELA.txt eso
+    fundía dos cores de `ELA531A` en una sola serie de 650 años y hacía
     desaparecer 190 años de uno de los dos.
 
     Si se pasa una lista en `avisos`, se le agregan los problemas encontrados
@@ -347,6 +349,7 @@ def leer_tucson_multi(ruta: str, avisos: list | None = None) -> dict[str, pd.Dat
         df = df.groupby("Anio").mean()
         df.sort_index(inplace=True)
         df.attrs["id_archivo"] = origen[sid]
+        df.attrs["divisor"] = _prec.get(origen[sid], TUCSON_DIVISOR)
         resultado[sid] = df
 
     if not resultado:
@@ -363,12 +366,9 @@ def leer_tucson_milesimas(ruta: str, avisos: list | None = None) -> dict[str, pd
     escaló al leerla, porque no hay de dónde deducir su precisión, y se
     devuelve con sus valores tal como están en el archivo.
     """
-    prec = detectar_precision_tucson(ruta)
     out: dict[str, pd.Series] = {}
     for sid, df in leer_tucson_multi(ruta, avisos).items():
-        # Un core repetido tiene la precisión del ID con que está en el archivo.
-        div = prec.get(df.attrs.get("id_archivo", sid), TUCSON_DIVISOR)
-        factor = 1.0 if div == 1.0 else TUCSON_DIVISOR
+        factor = 1.0 if df.attrs.get("divisor") == 1.0 else TUCSON_DIVISOR
         s = (df["Ancho_mm"] * factor).round().astype(int)
         s.index = s.index.astype(int)
         out[sid] = s
