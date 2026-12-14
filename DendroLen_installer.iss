@@ -16,7 +16,7 @@
 #define MyAppName "DendroLen"
 #define MyAppVersion "2.1.1"
 #define MyAppPublisher "MoiCedrus — Moisés E. Rojas-Badilla"
-#define MyAppURL "https://github.com/MoiCedrus/DendroLen"
+#define MyAppURL "https://github.com/rojasbadillamoi/DendroLen"
 #define MyAppExeName "DendroLen.exe"
 #define MyAppDescription "Medición de anillos de árboles con carro de medición serial"
 
