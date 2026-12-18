@@ -187,13 +187,17 @@
     const mark = element('span', 'platform-mark', info.mark);
     mark.setAttribute('aria-hidden', 'true');
     top.append(mark, element('span', 'file-kind', info.kind));
-    const link = element('a', 'button button-primary download-button', `Descargar${info.suffix ? ` ${info.suffix}` : ' archivo'} ↓`);
+    const link = element('a', 'button button-primary download-button', `Descargar${info.suffix ? ` ${info.suffix}` : ' archivo'}`);
+    const flecha = element('span', '', '↓');
+    flecha.setAttribute('aria-hidden', 'true');
+    link.append(' ', flecha);
     link.href = asset.browser_download_url;
     link.setAttribute('aria-label', `Descargar ${asset.name}`);
     card.append(top, element('h3', '', info.title), element('p', 'asset-name', asset.name), element('p', 'download-description', info.description), element('p', 'asset-meta', `${formatSize(asset.size)} · ${version}`), link);
-    if (/\.deb$/i.test(asset.name) && $('instalar-linux')) {
+    const ayudaId = /\.deb$/i.test(asset.name) ? 'instalar-linux' : /\.(exe|msi|msix)$/i.test(asset.name) ? 'instalar-windows' : null;
+    if (ayudaId && $(ayudaId)) {
       const ayuda = element('a', 'small-link', 'Ver instrucciones de instalación');
-      ayuda.href = '#instalar-linux';
+      ayuda.href = `#${ayudaId}`;
       card.append(ayuda);
     }
     return card;
