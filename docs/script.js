@@ -242,7 +242,13 @@
       if (!releaseUrl || typeof release.tag_name !== 'string' || !release.tag_name.trim() || !Array.isArray(release.assets) || release.draft || release.prerelease) throw new Error('Datos incompletos');
       const version = release.tag_name;
       const assets = release.assets.filter(asset => asset && typeof asset.name === 'string' && asset.name.trim() && asset.state === 'uploaded' && safeRepoUrl(asset.browser_download_url, 'releases/download/'));
-      const cards = assets.map(asset => assetCard(asset, version));
+      // El manual en PDF tiene su propia tarjeta (assets/), así que no se repite aquí;
+      // Windows va primero, igual que en el HTML de respaldo.
+      const orden = ['Windows', 'Linux', 'macOS'];
+      const rango = asset => { const i = orden.indexOf(classify(asset.name).title); return i < 0 ? orden.length : i; };
+      const cards = assets.filter(asset => !/\.pdf$/i.test(asset.name))
+        .sort((a, b) => rango(a) - rango(b))
+        .map(asset => assetCard(asset, version));
       if (!cards.length) {
         const card = element('article', 'download-card');
         const link = element('a', 'button button-secondary', 'Abrir esta versión en GitHub ↗');
